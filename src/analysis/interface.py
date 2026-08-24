@@ -8,53 +8,16 @@ import pandas as pd
 import numpy as np
 
 from ..common.json_utils import safe_dumps
-from ..tracker import ProfileManager, CallTracker
-from ..cache_manager import CacheManager
+from ..common.base_interface import BaseInterface
 from .loader import get_analysis_loader
 
 
-class AnalysisInterface:
+class AnalysisInterface(BaseInterface):
     """数据分析统一接口类。"""
 
     def __init__(self) -> None:
-        self._pm = ProfileManager()
-        self._tracker = CallTracker()
-        self._cache = CacheManager()
+        super().__init__()
         self._method_loader = get_analysis_loader()
-
-    def _get_df(self, dataset_id: str) -> pd.DataFrame:
-        profile = self._pm.get(dataset_id)
-        source = profile.source_path
-        if not source:
-            raise ValueError(f"数据集 {dataset_id} 无来源路径")
-        p = Path(source)
-        if not p.exists():
-            raise FileNotFoundError(f"数据文件不存在: {p}")
-        suffix = p.suffix.lower()
-        if suffix == ".csv":
-            return pd.read_csv(p)
-        elif suffix in (".xls", ".xlsx"):
-            return pd.read_excel(p)
-        elif suffix == ".parquet":
-            return pd.read_parquet(p)
-        return pd.read_csv(p)
-
-    def _make_serializable(self, obj: Any) -> Any:
-        if isinstance(obj, dict):
-            return {str(k): self._make_serializable(v) for k, v in obj.items()}
-        if isinstance(obj, (list, tuple)):
-            return [self._make_serializable(v) for v in obj]
-        if isinstance(obj, (np.integer,)):
-            return int(obj)
-        if isinstance(obj, (np.floating,)):
-            return float(obj)
-        if isinstance(obj, np.ndarray):
-            return obj.tolist()
-        if isinstance(obj, (np.bool_,)):
-            return bool(obj)
-        if isinstance(obj, float) and (np.isnan(obj) or np.isinf(obj)):
-            return None
-        return obj
 
     def execute_method(
         self, method_name: str, dataset_id: str,
@@ -140,3 +103,4 @@ class AnalysisInterface:
             "methods": self._method_loader.list_names(),
             "by_category": self._method_loader.list_by_category(),
         }
+

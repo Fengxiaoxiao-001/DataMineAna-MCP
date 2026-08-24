@@ -10,40 +10,18 @@ from typing import Any, Dict, List, Optional
 import pandas as pd
 
 from ..common.json_utils import safe_dumps
-from ..tracker import ProfileManager, CallTracker
-from ..cache_manager import CacheManager
+from ..common.base_interface import BaseInterface
 from .data_loader import DataLoader
 from .loader import get_preprocessing_loader
 
 
-class PreprocessingInterface:
+class PreprocessingInterface(BaseInterface):
     """数据预处理统一接口类。"""
 
     def __init__(self) -> None:
-        self._pm = ProfileManager()
-        self._tracker = CallTracker()
-        self._cache = CacheManager()
+        super().__init__()
         self._loader = DataLoader()
         self._method_loader = get_preprocessing_loader()
-
-    def _get_df(self, dataset_id: str) -> pd.DataFrame:
-        profile = self._pm.get(dataset_id)
-        source = profile.source_path
-        if not source:
-            raise ValueError(f"数据集 {dataset_id} 无来源路径")
-        p = Path(source)
-        if not p.exists():
-            raise FileNotFoundError(f"数据文件不存在: {p}")
-        suffix = p.suffix.lower()
-        if suffix == ".csv":
-            return pd.read_csv(p)
-        elif suffix in (".xls", ".xlsx"):
-            return pd.read_excel(p)
-        elif suffix == ".parquet":
-            return pd.read_parquet(p)
-        elif suffix == ".json":
-            return pd.read_json(p)
-        return pd.read_csv(p)
 
     def _save_and_update(self, df: pd.DataFrame, dataset_id: str, step: str) -> None:
         self._pm.refresh(dataset_id, df)
@@ -340,3 +318,4 @@ class PreprocessingInterface:
             if p.exists():
                 p.unlink()
         return self._pm.unregister(dataset_id)
+

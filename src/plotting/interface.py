@@ -12,8 +12,7 @@ import numpy as np
 import pandas as pd
 
 from ..common.json_utils import safe_dumps
-from ..tracker import ProfileManager, CallTracker
-from ..cache_manager import CacheManager
+from ..common.base_interface import BaseInterface
 from .plotter import Plotter
 
 
@@ -34,7 +33,7 @@ def get_plotting_interface() -> "PlottingInterface":
 # ======================================================================
 # PlottingInterface
 # ======================================================================
-class PlottingInterface:
+class PlottingInterface(BaseInterface):
     """可视化统一接口类。
 
     整合 Plotter、ProfileManager、CallTracker、CacheManager，
@@ -42,42 +41,8 @@ class PlottingInterface:
     """
 
     def __init__(self, cache_dir: str = "cache/plotting") -> None:
-        self._pm = ProfileManager()
-        self._tracker = CallTracker()
-        self._cache = CacheManager()
+        super().__init__()
         self._plotter = Plotter(cache_dir=cache_dir)
-
-    # ------------------------------------------------------------------
-    # 内部工具
-    # ------------------------------------------------------------------
-    def _get_df(self, dataset_id: str) -> pd.DataFrame:
-        """根据 dataset_id 从 ProfileManager 获取数据。"""
-        profile = self._pm.get(dataset_id)
-        source = profile.source_path
-        if not source:
-            raise ValueError(f"数据集 {dataset_id} 无来源路径")
-        p = Path(source)
-        if not p.exists():
-            raise FileNotFoundError(f"数据文件不存在: {p}")
-        suffix = p.suffix.lower()
-        if suffix == ".csv":
-            return pd.read_csv(p)
-        elif suffix in (".xls", ".xlsx"):
-            return pd.read_excel(p)
-        elif suffix == ".parquet":
-            return pd.read_parquet(p)
-        return pd.read_csv(p)
-
-    def _track(self, method: str, args: Dict[str, Any], dataset_id: Optional[str] = None):
-        """调用前记录。"""
-        return self._tracker.before_call(
-            method, "plotting", args, input_dataset_id=dataset_id,
-        )
-
-    def _finish(self, record, result: Dict[str, Any]) -> None:
-        """调用后记录。"""
-        self._tracker.after_call(record, result, success=result.get("success", False),
-                                 error=result.get("message") if not result.get("success") else None)
 
     def _wrap_exception(self, e: Exception, record=None) -> Dict[str, Any]:
         """将异常包装为标准返回格式。"""
@@ -281,3 +246,4 @@ class PlottingInterface:
             return result
         except Exception as e:
             return self._wrap_exception(e, record)
+

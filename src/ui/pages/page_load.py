@@ -70,7 +70,12 @@ def build_page() -> gr.Blocks:
                 if str(cache_path).endswith((".xlsx", ".xls")):
                     kwargs["sheet_name"] = sheet
 
-                dataset_id = state.preprocessing.load(**kwargs)
+                # Use MCP call_tool for consistency
+                result = state.call_tool("load_data", **kwargs)
+                if not result.get("success"):
+                    return f"Error: {result.get('error', 'Unknown')}", None, None, gr.update()
+
+                dataset_id = result["dataset_id"]
                 state.current_dataset_id = dataset_id
                 state.step_completed["load"] = True
                 state.refresh_datasets()
@@ -114,12 +119,14 @@ def build_page() -> gr.Blocks:
                 return "No dataset selected.", gr.update()
             try:
                 did = choice.split("]")[0].lstrip("[")
-                state.preprocessing.delete_dataset(did)
-                if state.current_dataset_id == did:
-                    state.current_dataset_id = None
-                    state.step_completed["load"] = False
-                state.refresh_datasets()
-                return f"Deleted: {did}", gr.update(choices=state.loaded_datasets)
+                result = state.call_tool("delete_dataset", dataset_id=did)
+                if result.get("success"):
+                    if state.current_dataset_id == did:
+                        state.current_dataset_id = None
+                        state.step_completed["load"] = False
+                    state.refresh_datasets()
+                    return f"Deleted: {did}", gr.update(choices=state.loaded_datasets)
+                return f"Error: {result.get('error')}", gr.update()
             except Exception as e:
                 return f"Error: {e}", gr.update()
 

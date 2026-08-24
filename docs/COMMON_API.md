@@ -1,6 +1,6 @@
 # 常用接口文档
 
-> 20 个常用工具，覆盖大部分场景。如需更多功能，请求 `get_full_api`。
+> 17 个核心常用工具 + 3 个高频补充工具。如需更多功能，请求 `get_full_api`。
 
 ---
 
@@ -15,7 +15,7 @@
 | file_type | str | 否 | 文件类型（自动推断） |
 | columns | list | 否 | 只加载指定列 |
 | encoding | str | 否 | 编码格式 |
-| lazy | bool | 否 | 大文件分块加载 |
+| sheet_name | str/int | 否 | Excel 工作表名或索引 |
 | return_mode | str | 否 | 默认 summary |
 
 **返回**: `{"success": true, "dataset_id": "...", "profile": {...}}`
@@ -29,12 +29,13 @@
 |------|------|------|------|
 | dataset_id | str | 是 | 数据集 ID |
 | missing_strategy | str | 否 | mean/median/mode/constant/ffill/bfill/interpolate/drop_rows/drop_cols/knn/mice |
-| missing_columns | list | 否 | 目标列 |
+| missing_columns | list | 否 | 缺失值处理目标列 |
 | drop_duplicates | bool | 否 | 去重，默认 true |
-| handle_outliers | bool | 否 | 处理异常值，默认 false |
-| outlier_method | str | 否 | iqr/zscore |
-| outlier_action | str | 否 | cap/null/drop |
-| convert_types | dict | 否 | {"col": "type"} |
+| duplicate_subset | list | 否 | 去重依据列 |
+| handle_outliers | bool | 否 | 是否处理异常值，默认 false |
+| outlier_method | str | 否 | iqr/zscore/percentile/isolation_forest |
+| outlier_action | str | 否 | cap/null/drop，默认 cap |
+| convert_types | dict | 否 | {"col": "int/float/str/category/datetime"} |
 | return_mode | str | 否 | 默认 summary |
 
 ---
@@ -45,10 +46,12 @@
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
 | dataset_id | str | 是 | 数据集 ID |
-| scale | str | 否 | minmax/standard/robust |
+| scale | str | 否 | minmax/standard/robust/maxabs |
 | scale_columns | list | 否 | 缩放目标列 |
 | log_transform | bool | 否 | 对数变换 |
+| log_columns | list | 否 | 对数变换目标列 |
 | one_hot | bool | 否 | 独热编码 |
+| one_hot_columns | list | 否 | 独热编码目标列 |
 | datetime_column | str | 否 | 日期特征提取列 |
 | binning | dict | 否 | {"column": "col", "bins": 5} |
 | return_mode | str | 否 | 默认 summary |
@@ -61,7 +64,9 @@
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
 | dataset_id | str | 是 | 数据集 ID |
-| method | str | 否 | random/stratified/time/group/kfold |
+| method | str | 否 | random/stratified/time/kfold，默认 random |
+| test_size | float | 否 | 测试集比例，默认 0.2 |
+| target_column | str | 否 | 分层拆分目标列 |
 | return_mode | str | 否 | 默认 summary |
 
 **返回**: 每个 split 有独立 dataset_id
@@ -99,6 +104,7 @@
 | dataset_id | str | 是 | 数据集 ID |
 | method | str | 否 | pearson/spearman/kendall |
 | columns | list | 否 | 指定列 |
+| threshold | float | 否 | 相关系数阈值 |
 | return_mode | str | 否 | 默认 summary |
 
 ---
@@ -120,10 +126,13 @@
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
 | dataset_id | str | 是 | 数据集 ID |
-| test_type | str | 是 | ttest_ind/ttest_onesample/ttest_paired/chi2/anova/normality/mannwhitney/wilcoxon/kruskalwallis/levene |
+| test_type | str | 是 | ttest_ind/ttest_onesample/ttest_paired/chi2_test/anova/normality_test/mannwhitney/wilcoxon/kruskalwallis/levene_test |
+| column | str | 否 | 样本列 |
+| column2 | str | 否 | 第二列 |
+| group_column | str | 否 | 分组列 |
 | return_mode | str | 否 | 默认 summary |
 
-额外参数随 test_type 变化（column, group_column, col1, col2 等）。
+额外参数随 test_type 变化，详见 `get_method_schema`。
 
 ---
 
@@ -163,7 +172,7 @@
 
 ---
 
-### plot_scatter
+### plot_scatter（补充）
 散点图。
 
 | 参数 | 类型 | 必填 | 说明 |
@@ -175,7 +184,7 @@
 
 ---
 
-### plot_before_after
+### plot_before_after（补充）
 前后对比图（处理前后数据分布对比）。
 
 | 参数 | 类型 | 必填 | 说明 |
@@ -189,15 +198,16 @@
 ## 数学建模
 
 ### regression
-回归建模。支持 15 种模型。
+回归建模。支持 15 种模型（linear/ridge/lasso/elastic_net/bayesian_ridge/huber/svr/decision_tree/random_forest/gradient_boosting/xgboost/lightgbm/knn/mlp 等）。
 
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
 | dataset_id | str | 是 | 数据集 ID |
 | target_column | str | 是 | 目标列 |
 | model_type | str | 否 | 模型类型，默认 linear_regression |
-| feature_columns | list | 否 | 特征列 |
+| feature_columns | list | 否 | 特征列（默认全部非目标列） |
 | test_size | float | 否 | 默认 0.2 |
+| random_state | int | 否 | 随机种子 |
 | return_mode | str | 否 | 默认 summary |
 
 **返回 metrics**: r2, rmse, mae, mape
@@ -205,7 +215,7 @@
 ---
 
 ### classification
-分类建模。支持 14 种模型。
+分类建模。支持 14 种模型（logistic/svm/decision_tree/random_forest/gradient_boosting/xgboost/lightgbm/adaboost/knn/naive_bayes/mlp 等）。
 
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
@@ -214,6 +224,7 @@
 | model_type | str | 否 | 默认 logistic_regression |
 | feature_columns | list | 否 | 特征列 |
 | test_size | float | 否 | 默认 0.2 |
+| random_state | int | 否 | 随机种子 |
 | return_mode | str | 否 | 默认 summary |
 
 **返回 metrics**: accuracy, precision, recall, f1, confusion_matrix
@@ -221,7 +232,7 @@
 ---
 
 ### clustering
-聚类建模。支持 8 种模型。
+聚类建模。支持 8 种模型（kmeans/mini_batch_kmeans/dbscan/hierarchical/gaussian_mixture/spectral/birch/optics）。
 
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
@@ -245,6 +256,7 @@
 | model_type | str | 否 | 模型类型 |
 | cv | int | 否 | 折数，默认 5 |
 | scoring | str | 否 | 评估指标 |
+| feature_columns | list | 否 | 特征列 |
 | return_mode | str | 否 | 默认 summary |
 
 **返回 metrics**: mean_score, std_score, scores
@@ -256,4 +268,4 @@
 ### get_pipeline_report
 获取完整调用流水线报告（用于写论文）。无参数。
 
-**返回**: total_calls, success_count, fail_count, steps（每步详情）
+**返回**: total_calls, success_count, fail_count, total_elapsed, steps（每步详情）

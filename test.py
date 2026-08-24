@@ -364,6 +364,93 @@ def run_tests():
         fail("cache_stats", str(e))
 
     # ---------------------------------------------------------------
+    # 21. UI creation test
+    # ---------------------------------------------------------------
+    print("\\n=== 21. UI create_app ===")
+    try:
+        from src.ui.app import create_app
+        import gradio as gr
+        app = create_app()
+        if isinstance(app, gr.Blocks):
+            ok("UI create_app", "Gradio Blocks created OK")
+        else:
+            fail("UI create_app", f"unexpected type: {type(app)}")
+    except Exception as e:
+        fail("UI create_app", str(e))
+
+    # ---------------------------------------------------------------
+    # 22. UI launch and close
+    # ---------------------------------------------------------------
+    print("\\n=== 22. UI launch/close ===")
+    try:
+        app2 = create_app()
+        app2.launch(server_name="127.0.0.1", server_port=7862, prevent_thread_lock=True, show_error=False)
+        app2.close()
+        ok("UI launch/close", "launched and closed cleanly on port 7862")
+    except Exception as e:
+        fail("UI launch/close", str(e))
+
+    # ---------------------------------------------------------------
+    # 23. Plotting - distribution
+    # ---------------------------------------------------------------
+    print("\n=== 21. plot_distribution ===")
+    try:
+        r = server.call_tool("plot_distribution", dataset_id=dataset_id)
+        data = json.loads(r)
+        if data.get("success") and data.get("image_path"):
+            if os.path.exists(data["image_path"]):
+                ok("plot_distribution", "image=" + data["image_path"])
+            else:
+                fail("plot_distribution", "image not found")
+        else:
+            fail("plot_distribution", data.get("error", "unknown"))
+    except Exception as e:
+        fail("plot_distribution", str(e))
+
+    # ---------------------------------------------------------------
+    # 24. Plotting - box plot
+    # ---------------------------------------------------------------
+    print("\n=== 24. plot_box ===")
+    try:
+        r = server.call_tool("plot_box", dataset_id=dataset_id)
+        data = json.loads(r)
+        if data.get("success"):
+            ok("plot_box", "image=" + str(data.get("image_path", "none")))
+        else:
+            fail("plot_box", data.get("error", "unknown"))
+    except Exception as e:
+        fail("plot_box", str(e))
+
+    # ---------------------------------------------------------------
+    # 25. list_advanced_methods
+    # ---------------------------------------------------------------
+    print("\n=== 25. list_advanced_methods ===")
+    try:
+        r = server.call_tool("list_advanced_methods")
+        data = json.loads(r)
+        if data.get("success") and "methods" in data:
+            ok("list_advanced_methods", str(len(data["methods"])) + " methods")
+        else:
+            fail("list_advanced_methods", data.get("error"))
+    except Exception as e:
+        fail("list_advanced_methods", str(e))
+
+    # ---------------------------------------------------------------
+    # 26. get_method_schema
+    # ---------------------------------------------------------------
+    print("\n=== 26. get_method_schema ===")
+    try:
+        r = server.call_tool("get_method_schema", method_name="handle_missing", module="preprocessing")
+        data = json.loads(r)
+        if data.get("success") and data.get("schema"):
+            n_params = len(data["schema"].get("parameters", []))
+            ok("get_method_schema", str(n_params) + " parameters")
+        else:
+            fail("get_method_schema", data.get("error"))
+    except Exception as e:
+        fail("get_method_schema", str(e))
+
+    # ---------------------------------------------------------------
     # 清理
     # ---------------------------------------------------------------
     print("\n=== Cleanup ===")

@@ -1,6 +1,6 @@
 # 全量接口文档
 
-> 包含所有 37 个可用工具和 114+ 个方法的完整文档。当常用接口不够时请求此文档。
+> 包含所有 37 个可用工具和 114 个方法的完整文档。当常用接口不够时请求此文档。
 
 ---
 
@@ -304,3 +304,4 @@ server.call_tool("create_method", code=code, module="preprocessing")
 | cleanup_cache | 清理过期缓存 | max_age_hours |
 | clear_cache | 清空所有缓存 | - |
 | cache_stats | 缓存统计信息 | - |
+

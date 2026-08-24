@@ -6,27 +6,52 @@ DataMineAna MCP 为大模型/Agent 提供数据预处理、数据分析、数学
 
 ## 工作流程
 
+各阶段无固定顺序，可自由组合（如 预处理→分析→预处理→建模→分析）：
+
 ```
 load_data(path) -> dataset_id
     |
-clean_data(dataset_id, ...) -> 清洗后数据
+    v
++-- 预处理 -----------------+
+| clean_data                 |
+| transform_data             |
+| split_data                 |
+| execute_preprocessing      |
++----------------------------+
     |
-transform_data(dataset_id, ...) -> 变换后数据
+    v
++-- 分析 -------------------+
+| analyze_summary            |
+| analyze_correlation        |
+| analyze_distribution       |
+| hypothesis_test            |
+| execute_analysis           |
++----------------------------+
     |
-analyze_summary / analyze_correlation / hypothesis_test -> 分析结果
+    v
++-- 可视化 -----------------+
+| plot_distribution          |
+| plot_box                   |
+| plot_scatter               |
+| plot_correlation_heatmap   |
+| plot_before_after          |
++----------------------------+
     |
-plot_distribution / plot_box / plot_scatter -> 可视化
+    v
++-- 建模 -------------------+
+| regression                 |
+| classification             |
+| clustering                 |
+| evaluate_model             |
+| grid_search                |
+| execute_modeling           |
++----------------------------+
     |
-split_data(dataset_id, ...) -> train/valid/test
-    |
-regression / classification / clustering -> 模型结果
-    |
-plot_feature_importance / plot_roc / plot_confusion_matrix -> 模型可视化
-    |
-evaluate_model / grid_search -> 评估结果
-    |
+    v
 get_pipeline_report -> 完整调用步骤（用于写论文）
 ```
+
+任何步骤的输出都可以作为另一模块的输入，无阶段限制。
 
 ## 核心概念
 
@@ -57,6 +82,10 @@ get_pipeline_report -> 完整调用步骤（用于写论文）
 - `create_method`：通过 Python 代码字符串动态创建新方法
 - `get_method_schema`：获取任意方法的完整参数 Schema
 
+### 数据集管理
+- `list_datasets`：列出所有已加载数据集
+- `delete_dataset`：删除指定数据集
+
 ## 文档体系
 
 - **MCP_USAGE.md**（本文档）：使用说明
@@ -74,3 +103,4 @@ get_pipeline_report -> 完整调用步骤（用于写论文）
 3. `get_pipeline_report` 获取完整调用步骤
 4. 缓存自动管理，无需手动清理
 5. 常用接口不够时，请求 `get_full_api` 获取完整文档
+6. 各阶段无固定顺序，可自由组合

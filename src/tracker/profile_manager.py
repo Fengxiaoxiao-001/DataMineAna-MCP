@@ -45,13 +45,21 @@ class ProfileManager:
     def register_dataframe(
         self, df: pd.DataFrame, dataset_id: Optional[str] = None,
         name: str = "", source_path: Optional[str] = None,
-        stage: str = "preprocessing",
+        stage: str = "preprocessing", parent_id: Optional[str] = None,
     ) -> str:
         did = dataset_id or self.generate_id()
         profile = DataProfile.from_dataframe(
             df, dataset_id=did, name=name,
             source_path=source_path, stage=stage,
         )
+        if parent_id:
+            profile.parent_id = parent_id
+            # Inherit lineage from parent
+            try:
+                parent = self.get(parent_id)
+                profile.lineage = list(parent.lineage) + [parent_id]
+            except KeyError:
+                profile.lineage = [parent_id]
         return self.register(profile)
 
     def get(self, dataset_id: str) -> DataProfile:
@@ -118,3 +126,4 @@ class ProfileManager:
                 history=pdata.get("history", []),
             )
             self._profiles[did] = profile
+
